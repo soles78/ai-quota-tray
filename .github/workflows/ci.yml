@@ -1,0 +1,38 @@
+name: CI
+
+# Windows checks for AI Quota Tray (PowerShell 5.1 + .NET Framework 4).
+# The checks themselves live in ci/check.ps1; this file only launches it on a
+# windows-latest runner: syntax check, PSScriptAnalyzer, csc build, smoke test,
+# zip artifact.
+on:
+  push:
+      branches: [main]
+        pull_request:
+            branches: [main]
+              workflow_dispatch:
+
+              permissions:
+                contents: read
+
+                concurrency:
+                  group: ci-${{ github.ref }}
+                    cancel-in-progress: true
+
+                    jobs:
+                      build:
+                          name: "Build & check (Windows PowerShell 5.1)"
+                              runs-on: windows-latest
+                                  timeout-minutes: 15
+                                      steps:
+                                            - name: Checkout
+                                                    uses: actions/checkout@v4
+
+                                                          - name: Run CI checks
+                                                                  run: powershell -ExecutionPolicy Bypass -NoProfile -File ci\check.ps1
+
+                                                                        - name: Upload artifact
+                                                                                uses: actions/upload-artifact@v4
+                                                                                        with:
+                                                                                                  name: AIQuotaTray-windows
+                                                                                                            path: AIQuotaTray.zip
+                                                                                                                      if-no-files-found: error
