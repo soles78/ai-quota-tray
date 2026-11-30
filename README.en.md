@@ -29,7 +29,7 @@ Uninstall: `powershell -ExecutionPolicy Bypass -File install.ps1 -Remove`
 
 ## Requirements
 - Windows 10/11 (Windows PowerShell 5.1 and .NET Framework 4 are built in)
-- Install and sign in to whichever services you want to see: `claude` (Claude Code CLI), `agy` (Antigravity CLI), Codex (the desktop app, or the CLI installed with `npm i -g @openai/codex`)
+- Install and sign in to whichever services you want to see: `claude` (Claude Code CLI), `agy` (Antigravity CLI), the Codex desktop app
   - Services that are missing show as "unknown"; the rest keep working.
 
 ## Where the numbers come from (transparency)
@@ -39,7 +39,9 @@ This app **does not read tokens or credential files.** It runs each program unde
 |---|---|
 | Claude Code | output of `claude -p "/usage"` |
 | Antigravity | output of `agy -p "/usage"` |
-| Codex | starts a local `app-server` (loopback WebSocket) from `codex.exe` of the Codex desktop app or npm CLI and sends `account/rateLimits/read` (`codex_usage.ps1`) |
+| Codex | a request to the Codex app's local `app-server` (loopback WebSocket) with `account/rateLimits/read` (`codex_usage.ps1`) |
+
+The CLIs run through `hiddenrun.exe` on a **separate, invisible desktop** at below-normal priority, so console windows opened by their MCP servers or hooks never pop up over a game or other full-screen app. While a full-screen app (game, presentation) is running, the 5-minute auto-refresh also pauses.
 
 The app itself sends no data anywhere. (What each CLI exchanges with its own servers is that program's own behavior.)
 Settings are stored in `%USERPROFILE%\.ai-quota-tray\settings.json`.
@@ -55,6 +57,7 @@ Settings are stored in `%USERPROFILE%\.ai-quota-tray\settings.json`.
 | `AIQuotaTray.ps1` | The app itself (tray, panel, skins, queries). After editing, just restart the app |
 | `AIQuotaTray.cs` | Launcher (a tiny exe that hosts the PowerShell engine in-process) |
 | `codex_usage.ps1` | Helper that queries Codex quota |
+| `hiddenrun.cs` | Tiny launcher that runs the quota CLIs on the hidden desktop (built to an exe by `install.cmd`) |
 | `install.cmd` / `install.ps1` | Create / refresh / remove shortcuts, build the exe when needed |
 | `ai_quota.ico` / `make_icon.ps1` | App icon (from the outside in: Claude, Codex and Antigravity quota gauges) and the script that draws it |
 

@@ -30,7 +30,7 @@
 
 ## 필요한 것
 - Windows 10/11 (Windows PowerShell 5.1과 .NET Framework 4는 기본 포함)
-- 보고 싶은 항목만큼 설치·로그인: `claude`(Claude Code CLI), `agy`(Antigravity CLI), Codex(데스크톱 앱 또는 `npm i -g @openai/codex`로 설치한 CLI)
+- 보고 싶은 항목만큼 설치·로그인: `claude`(Claude Code CLI), `agy`(Antigravity CLI), Codex 데스크톱 앱
   - 없는 항목은 "미확인"으로 표시되고 나머지는 정상 동작합니다.
 
 ## 한도를 어디서 읽나 (투명성)
@@ -40,7 +40,9 @@
 |---|---|
 | Claude Code | `claude -p "/usage"` 출력 |
 | Antigravity | `agy -p "/usage"` 출력 |
-| Codex | Codex(데스크톱 앱 또는 npm CLI)의 `codex.exe`로 로컬 `app-server`(루프백 WebSocket)를 띄워 `account/rateLimits/read` 요청 (`codex_usage.ps1`) |
+| Codex | Codex 앱의 로컬 `app-server`(루프백 WebSocket)에 `account/rateLimits/read` 요청 (`codex_usage.ps1`) |
+
+조회용 CLI는 `hiddenrun.exe`를 거쳐 **보이지 않는 별도 바탕화면**에서 낮은 우선순위로 실행됩니다. CLI가 띄우는 MCP 서버·훅의 콘솔 창이 게임이나 전체 화면 앱 위로 튀어나오지 않고, 게임·발표 같은 전체 화면 앱이 떠 있는 동안에는 5분 자동 갱신도 쉽니다.
 
 이 앱 자체는 외부로 어떤 데이터도 보내지 않습니다. (각 CLI가 자기 서버와 통신하는 것은 그 프로그램의 동작입니다.)
 설정은 `%USERPROFILE%\.ai-quota-tray\settings.json`에 저장됩니다.
@@ -56,6 +58,7 @@
 | `AIQuotaTray.ps1` | 앱 본체(트레이·패널·스킨·조회). 수정 후 앱만 다시 실행하면 반영 |
 | `AIQuotaTray.cs` | 실행기(PowerShell 엔진을 프로세스 안에서 구동하는 작은 exe) |
 | `codex_usage.ps1` | Codex 한도 조회 도우미 |
+| `hiddenrun.cs` | 조회 CLI를 숨은 바탕화면에서 돌리는 작은 실행기(`install.cmd`가 exe로 빌드) |
 | `install.cmd` / `install.ps1` | 바로가기 설치·갱신·제거, 필요 시 exe 빌드 |
 | `ai_quota.ico` / `make_icon.ps1` | 앱 아이콘(바깥부터 Claude·Codex·Antigravity 한도 게이지)과 그 생성 스크립트 |
 

@@ -24,6 +24,14 @@ if (-not (Test-Path $exe)) {
     'AIQuotaTray.exe 를 새로 만들었습니다.'
 }
 
+# 조회용 CLI를 숨은 바탕화면에서 돌리는 hiddenrun.exe(없으면 창 숨김만 하고 그냥 실행됨)
+$hr = Join-Path $dir 'hiddenrun.exe'
+if (-not (Test-Path $hr) -and (Test-Path (Join-Path $dir 'hiddenrun.cs'))) {
+    $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+    if (Test-Path $csc) { & $csc /nologo /target:winexe "/out:$hr" (Join-Path $dir 'hiddenrun.cs') }
+    if (Test-Path $hr) { 'hiddenrun.exe 를 새로 만들었습니다.' }
+}
+
 function New-Link($path) {
     $sh = New-Object -ComObject WScript.Shell
     $l = $sh.CreateShortcut($path)

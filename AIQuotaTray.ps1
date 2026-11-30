@@ -96,6 +96,16 @@ $script:Fetch = @{
     codex       = @{ Proc = $null; Task = $null; StartedAt = $null; At = $null; Parsed = $null; Err = $null }
 }
 $CodexHelper = Join-Path $PSScriptRoot 'codex_usage.ps1'
+$HiddenRun   = Join-Path $PSScriptRoot 'hiddenrun.exe'
+# 전체 화면 앱(게임·발표·전체 화면 영상) 실행 중인지: SHQueryUserNotificationState 2=전체 화면 3=D3D 전체 화면 4=발표 모드
+Add-Type -TypeDefinition @'
+using System; using System.Runtime.InteropServices;
+public static class QFull {
+    [DllImport("shell32.dll")] static extern int SHQueryUserNotificationState(out int state);
+    public static int State() { int s; return SHQueryUserNotificationState(out s) == 0 ? s : 0; }
+}
+'@
+function Test-FullScreen { try { return ([QFull]::State() -in 2, 3, 4) } catch { return $false } }
 function Find-Exe($name) {
     $c = Get-Command $name -ErrorAction SilentlyContinue | Select-Object -First 1
     if ($c -and $c.Source) { return $c.Source }
@@ -127,12 +137,15 @@ function Start-CliFetch($id) {
         return
     }
     $psi = New-Object Diagnostics.ProcessStartInfo
-    $psi.FileName = $exe
-    $psi.Arguments = switch ($id) {
-        'claude' { '-p "/usage" --strict-mcp-config --no-session-persistence' }
+    $args2 = switch ($id) {
+        # 훅(bash·node·git)까지 돌 필요가 없어 조회 때만 훅을 끈다(설정 파일은 안 바뀜)
+        'claude' { '-p "/usage" --strict-mcp-config --no-session-persistence --settings "{\"disableAllHooks\":true}"' }
         'codex'  { '-NoProfile -ExecutionPolicy Bypass -File "' + $CodexHelper + '"' }
         default  { '-p "/usage"' }
     }
+    # hiddenrun.exe: 보이지 않는 별도 바탕화면에서 실행 → CLI가 띄우는 MCP 서버·훅 등의 창이 게임 화면에 안 나옴
+    if (Test-Path $HiddenRun) { $psi.FileName = $HiddenRun; $psi.Arguments = '"' + $exe + '" ' + $args2 }
+    else { $psi.FileName = $exe; $psi.Arguments = $args2 }
     $psi.WorkingDirectory = $env:TEMP
     $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
     $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true
@@ -236,6 +249,8 @@ function Complete-CliFetch($id) {
 }
 
 function Request-Fetch([int]$maxAgeSec) {
+    # 자동 갱신(5분 주기)은 게임 등 전체 화면 앱이 떠 있으면 쉰다 → 끊김·창 튐 방지. 끝나면 다음 주기에 갱신
+    if ($maxAgeSec -ge 300 -and (Test-FullScreen)) { return }
     foreach ($id in 'claude', 'codex', 'antigravity') {
         if ($script:Settings.tray -notcontains $id) { continue }   # 꺼 둔 항목은 조회하지 않음
         $f = $script:Fetch[$id]
