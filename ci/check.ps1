@@ -83,9 +83,27 @@ foreach ($exe in @('AIQuotaTray.exe', 'hiddenrun.exe')) {
 }
 
 Write-Host '== 4. Smoke test hiddenrun.exe =='
-$smokeOut = & .\hiddenrun.exe cmd /c "echo hidden-run-ok& exit 7"
-$smokeCode = $LASTEXITCODE
+# The app starts hiddenrun.exe through System.Diagnostics.Process with redirected
+# stdout/stderr and reads ExitCode. PowerShell itself does not wait for a
+# GUI-subsystem exe (hiddenrun.exe is built as /target:winexe), so calling it with
+# '&' leaves $LASTEXITCODE unchanged and captures no output. Use the same way the
+# app does.
+$smokePsi = New-Object System.Diagnostics.ProcessStartInfo
+$smokePsi.FileName = (Join-Path $root 'hiddenrun.exe')
+$smokePsi.Arguments = 'cmd /c "echo hidden-run-ok& exit 7"'
+$smokePsi.WorkingDirectory = $env:TEMP
+$smokePsi.UseShellExecute = $false
+$smokePsi.CreateNoWindow = $true
+$smokePsi.RedirectStandardOutput = $true
+$smokePsi.RedirectStandardError = $true
+$smokeProc = [System.Diagnostics.Process]::Start($smokePsi)
+$smokeErrTask = $smokeProc.StandardError.ReadToEndAsync()
+$smokeOut = $smokeProc.StandardOutput.ReadToEnd()
+if (-not $smokeProc.WaitForExit(30000)) { $smokeProc.Kill(); Fail 'hiddenrun.exe did not finish within 30 seconds.' }
+$smokeCode = $smokeProc.ExitCode
+$smokeErr = $smokeErrTask.Result
 "stdout: $smokeOut" | Write-Host
+if ($smokeErr) { "stderr: $smokeErr" | Write-Host }
 "exit code: $smokeCode" | Write-Host
 if ($smokeCode -ne 7) { Fail "hiddenrun.exe did not pass the exit code through (expected 7, got $smokeCode)" }
 if ("$smokeOut" -notmatch 'hidden-run-ok') { Fail 'hiddenrun.exe did not pass stdout through.' }
